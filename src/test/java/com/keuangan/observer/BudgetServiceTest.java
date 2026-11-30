@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BudgetServiceTest {
 
@@ -54,5 +55,35 @@ class BudgetServiceTest {
         service.check(transactions);
 
         assertThat(received).isEmpty();
+    }
+
+    @Test
+    void canSetAndModifyBudget() {
+        BudgetService service = new BudgetService(Map.of(), List.of());
+        service.setBudget("hiburan", new BigDecimal("250000"));
+
+        assertThat(service.getBudgets()).containsEntry("hiburan", new BigDecimal("250000"));
+
+        service.setBudget("hiburan", new BigDecimal("300000"));
+        assertThat(service.getBudgets().get("hiburan")).isEqualByComparingTo("300000");
+    }
+
+    @Test
+    void canDeleteBudget() {
+        BudgetService service = new BudgetService(Map.of("makan", new BigDecimal("100000")), List.of());
+        assertThat(service.deleteBudget("makan")).isTrue();
+        assertThat(service.getBudgets()).doesNotContainKey("makan");
+        assertThat(service.deleteBudget("makan")).isFalse();
+    }
+
+    @Test
+    void rejectsInvalidBudgetInput() {
+        BudgetService service = new BudgetService(Map.of(), List.of());
+        assertThatThrownBy(() -> service.setBudget("", new BigDecimal("100000")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.setBudget("makan", BigDecimal.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.setBudget("makan", new BigDecimal("-5000")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

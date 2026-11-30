@@ -152,6 +152,83 @@
         </div>
     </div>
 
+    <!-- Card Kelola & Pemantauan Budget -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Kelola & Pemantauan Budget Kategori</span>
+            <span class="badge text-bg-secondary" th:text="${budgetStatuses.size() + ' Kategori Terpantau'}">0 Kategori</span>
+        </div>
+        <div class="card-body">
+            <!-- Form Atur / Tambah Budget -->
+            <form th:action="@{/budget}" method="post" class="row g-2 align-items-end mb-4 p-3 bg-light rounded border">
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold" for="budgetCategory">Kategori</label>
+                    <input id="budgetCategory" name="category" type="text" class="form-control form-control-sm"
+                           placeholder="Contoh: makan, transport, hiburan" required>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold" for="budgetLimit">Batas Anggaran (Rp)</label>
+                    <input id="budgetLimit" name="limit" type="number" min="0.01" step="0.01" class="form-control form-control-sm"
+                           placeholder="Contoh: 500000" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Simpan Budget</button>
+                </div>
+            </form>
+
+            <!-- Tabel Status Budget -->
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Kategori</th>
+                        <th class="text-end">Batas Budget</th>
+                        <th class="text-end">Terpakai</th>
+                        <th class="text-end">Sisa</th>
+                        <th style="width: 25%;">Penggunaan</th>
+                        <th class="text-center" style="width: 10%;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="status : ${budgetStatuses}">
+                        <td class="fw-semibold" th:text="${status.category}">makan</td>
+                        <td class="text-end" th:text="'Rp ' + ${#numbers.formatDecimal(status.limit, 1, 2)}">Rp 0</td>
+                        <td class="text-end text-danger" th:text="'Rp ' + ${#numbers.formatDecimal(status.spent, 1, 2)}">Rp 0</td>
+                        <td class="text-end"
+                            th:classappend="${status.exceeded ? 'text-danger fw-bold' : 'text-success fw-semibold'}"
+                            th:text="'Rp ' + ${#numbers.formatDecimal(status.remaining, 1, 2)}">Rp 0</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 10px;">
+                                    <div class="progress-bar" role="progressbar"
+                                         th:classappend="${status.exceeded ? 'bg-danger' : (status.percentage >= 80 ? 'bg-warning' : 'bg-success')}"
+                                         th:style="'width: ' + ${status.percentage} + '%;'"
+                                         th:aria-valuenow="${status.percentage}" aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <span class="small fw-semibold"
+                                      th:classappend="${status.exceeded ? 'text-danger' : 'text-muted'}"
+                                      th:text="${status.percentage + '%'}">0%</span>
+                                <span th:if="${status.exceeded}" class="badge text-bg-danger">Over!</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <form th:action="@{/budget/{category}/hapus(category=${status.category})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"
+                                        onclick="return confirm('Hapus batas budget kategori ini?')">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${budgetStatuses.isEmpty()}">
+                        <td colspan="6" class="text-center text-muted py-3">Belum ada batas budget yang diatur. Silakan atur budget di atas!</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card Daftar Transaksi -->
     <div class="card shadow-sm mt-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span class="fw-semibold">Daftar Transaksi</span>
@@ -203,10 +280,6 @@
         </div>
     </div>
 
-    <div class="text-muted small mt-4">
-        Budget: <span th:each="budget : ${budgets}" class="me-3"
-                      th:text="${budget.key + ': Rp ' + #numbers.formatDecimal(budget.value, 1, 0)}"></span>
-    </div>
 </div>
 </body>
 </html>

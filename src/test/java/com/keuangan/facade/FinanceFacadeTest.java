@@ -3,6 +3,7 @@ package com.keuangan.facade;
 import com.keuangan.exporter.CsvExporterAdapter;
 import com.keuangan.exporter.JsonExporterAdapter;
 import com.keuangan.model.BalanceSummary;
+import com.keuangan.model.BudgetStatus;
 import com.keuangan.model.Transaction;
 import com.keuangan.observer.BudgetAlertListener;
 import com.keuangan.observer.BudgetConfig;
@@ -67,7 +68,6 @@ class FinanceFacadeTest {
         assertThat(summary.totalExpense()).isEqualByComparingTo("150000");
         assertThat(summary.balance()).isEqualByComparingTo("350000");
 
-        // Makan budget was 100000, expense is 150000 -> alert should be triggered
         assertThat(facade.getAlerts()).hasSize(1);
         assertThat(facade.getAlerts().get(0).category()).isEqualTo("makan");
     }
@@ -104,5 +104,28 @@ class FinanceFacadeTest {
 
         String json = facade.export("json");
         assertThat(json).contains("\"type\" : \"income\"");
+    }
+
+    @Test
+    void canManageBudgetsAndCheckStatus() {
+        facade.addTransaction("expense", new BigDecimal("80000"), "transport", "bensin", LocalDate.now());
+        facade.setBudget("transport", new BigDecimal("100000"));
+
+        List<BudgetStatus> statuses = facade.getBudgetStatuses();
+        assertThat(statuses).hasSize(2);
+
+        BudgetStatus transportStatus = statuses.stream()
+                .filter(s -> s.category().equals("transport"))
+                .findFirst().orElseThrow();
+
+        assertThat(transportStatus.limit()).isEqualByComparingTo("100000");
+        assertThat(transportStatus.spent()).isEqualByComparingTo("80000");
+        assertThat(transportStatus.remaining()).isEqualByComparingTo("20000");
+        assertThat(transportStatus.percentage()).isEqualTo(80);
+        assertThat(transportStatus.exceeded()).isFalse();
+
+        // Hapus budget
+        assertThat(facade.deleteBudget("transport")).isTrue();
+        assertThat(facade.getBudgetStatuses()).noneMatch(s -> s.category().equals("transport"));
     }
 }

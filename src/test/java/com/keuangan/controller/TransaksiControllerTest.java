@@ -25,7 +25,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "app.data.file=target/test-data/transaksi.json")
+@TestPropertySource(properties = {
+        "app.data.file=target/test-data/transaksi.json",
+        "app.budget.file=target/test-data/budget.json"
+})
 class TransaksiControllerTest {
 
     @Autowired
@@ -39,6 +42,8 @@ class TransaksiControllerTest {
         Path file = Path.of("target/test-data/transaksi.json");
         Files.createDirectories(file.getParent());
         Files.writeString(file, "[]");
+        Path budgetFile = Path.of("target/test-data/budget.json");
+        Files.deleteIfExists(budgetFile);
         facade.clearAlerts();
     }
 
@@ -47,7 +52,8 @@ class TransaksiControllerTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
-                .andExpect(content().string(containsString("Aplikasi Pencatatan Keuangan")));
+                .andExpect(content().string(containsString("Aplikasi Pencatatan Keuangan")))
+                .andExpect(content().string(containsString("Kelola & Pemantauan Budget Kategori")));
     }
 
     @Test
@@ -110,5 +116,24 @@ class TransaksiControllerTest {
                 .andExpect(header().string("Content-Disposition", containsString("transaksi.json")))
                 .andExpect(content().string(containsString("\"type\" : \"expense\"")))
                 .andExpect(content().string(containsString("bakso")));
+    }
+
+    @Test
+    void kelolaBudgetTambahDanHapus() throws Exception {
+        // Tambah budget liburan
+        mockMvc.perform(post("/budget")
+                        .param("category", "liburan")
+                        .param("limit", "1500000"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(content().string(containsString("Budget kategori liburan berhasil disimpan")))
+                .andExpect(content().string(containsString("liburan")))
+                .andExpect(content().string(containsString("1500000.00")));
+
+        // Hapus budget liburan
+        mockMvc.perform(post("/budget/liburan/hapus"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(content().string(containsString("Budget kategori liburan berhasil dihapus")));
     }
 }

@@ -32,7 +32,7 @@ graph TD
         RS -.->|Implementasi| CR[CategoryReport]
         RS -.->|Implementasi| MR[MonthlyReport]
         
-        FF -->|Cek Batas Budget| BS[BudgetService - Subject]
+        FF -->|Kelola & Cek Budget| BS[BudgetService - Subject]
         BS -->|Notify Event| BL[BudgetListener - Observer]
         BL -.->|Implementasi| BAL[BudgetAlertListener]
     end
@@ -143,6 +143,8 @@ classDiagram
         +index(String strategy, Model model) String
         +add(TransaksiForm form, ...) String
         +delete(String id, ...) String
+        +saveBudget(String category, BigDecimal limit, Model model) String
+        +deleteBudget(String category, Model model) String
         +export(String format) ResponseEntity
     }
 
@@ -158,6 +160,9 @@ classDiagram
         +getSummary() BalanceSummary
         +getReport() Map~String, ReportEntry~
         +setReportStrategy(String name) void
+        +setBudget(String category, BigDecimal limit) void
+        +deleteBudget(String category) boolean
+        +getBudgetStatuses() List~BudgetStatus~
         +export(String format) String
         +getAlerts() List~BudgetAlertEvent~
     }
@@ -216,7 +221,7 @@ classDiagram
 ## 6. Observer Pattern (Behavioral)
 
 ### Fungsi
-Mekanisme *publish-subscribe* untuk memantau pengeluaran pengguna secara *real-time*. Ketika transaksi baru disimpan atau dihapus, `BudgetService` (Subject) menghitung akumulasi per kategori dan secara otomatis mengirim notifikasi kepada seluruh `BudgetListener` (Observer) jika pengeluaran melebihi batas anggaran yang ditentukan.
+Mekanisme *publish-subscribe* untuk memantau pengeluaran pengguna secara *real-time*. Pengguna dapat menambah, memperbarui, atau menghapus batas budget per kategori. Ketika transaksi disimpan, dihapus, atau budget diperbarui, `BudgetService` (Subject) menghitung akumulasi pengeluaran per kategori dan secara otomatis mengirim notifikasi kepada seluruh `BudgetListener` (Observer) jika pengeluaran melebihi batas anggaran yang ditentukan.
 
 ### Class Diagram
 ```mermaid
@@ -227,6 +232,16 @@ classDiagram
         -BigDecimal spent
         -LocalDateTime occurredAt
         +getMessage() String
+    }
+
+    class BudgetStatus {
+        -String category
+        -BigDecimal limit
+        -BigDecimal spent
+        -BigDecimal remaining
+        -int percentage
+        -boolean exceeded
+        +of(String category, BigDecimal limit, BigDecimal spent)$ BudgetStatus
     }
 
     class BudgetListener {
@@ -244,10 +259,12 @@ classDiagram
     class BudgetService {
         -Map~String, BigDecimal~ budgets
         -List~BudgetListener~ listeners
+        +setBudget(String category, BigDecimal limit) void
+        +deleteBudget(String category) boolean
+        +getBudgets() Map~String, BigDecimal~
         +registerListener(BudgetListener listener) void
         +removeListener(BudgetListener listener) void
-        +check(Collection~Transaction~ transactions) void
-        -notifyListeners(BudgetAlertEvent event) void
+        +check(Collection~Transaction~ transactions) List~BudgetAlertEvent~
     }
 
     BudgetService o--> BudgetListener : notifies
@@ -298,7 +315,7 @@ classDiagram
 
 ---
 
-## 8. Alur Eksekusi (Sequence Diagram: Tambah Transaksi)
+## 8. Alur Eksekusi (Sequence Diagram: Tambah Transaksi & Pengecekan Budget)
 
 ```mermaid
 sequenceDiagram
@@ -328,5 +345,5 @@ sequenceDiagram
     F-->>C: return Transaction
     C->>F: getAlerts()
     F-->>C: list alerts
-    C-->>User: render index.html (tabel terupdate & alert muncul)
+    C-->>User: render index.html (tabel terupdate, progress bar, & alert muncul)
 ```

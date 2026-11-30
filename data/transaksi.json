@@ -12,4 +12,11 @@
   "note" : "makan",
   "date" : "2026-12-02",
   "type" : "expense"
+}, {
+  "id" : "d5aa71de-cfb3-4551-9e2a-48a46032e789",
+  "amount" : 500000,
+  "category" : "MBG",
+  "note" : "",
+  "date" : "2026-12-01",
+  "type" : "expense"
 } ]

@@ -3,6 +3,7 @@ package com.keuangan.facade;
 import com.keuangan.exporter.Exporter;
 import com.keuangan.model.BalanceSummary;
 import com.keuangan.model.BudgetAlertEvent;
+import com.keuangan.model.BudgetStatus;
 import com.keuangan.model.Transaction;
 import com.keuangan.model.TransactionBuilder;
 import com.keuangan.observer.BudgetAlertListener;
@@ -18,6 +19,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Satu pintu masuk bagi controller: seluruh operasi keuangan lewat facade ini. */
 @Service
@@ -103,6 +105,36 @@ public class FinanceFacade {
 
     public Map<String, BigDecimal> getBudgets() {
         return budgetService.getBudgets();
+    }
+
+    public void setBudget(String category, BigDecimal limit) {
+        budgetService.setBudget(category, limit);
+        budgetService.check(repository.findAll());
+    }
+
+    public boolean deleteBudget(String category) {
+        boolean deleted = budgetService.deleteBudget(category);
+        if (deleted) {
+            budgetService.check(repository.findAll());
+        }
+        return deleted;
+    }
+
+    public List<BudgetStatus> getBudgetStatuses() {
+        Map<String, BigDecimal> budgets = budgetService.getBudgets();
+        Map<String, BigDecimal> spentByCategory = repository.findAll().stream()
+                .filter(Transaction::isExpense)
+                .collect(Collectors.groupingBy(
+                        t -> t.getCategory().toLowerCase(),
+                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
+
+        return budgets.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> BudgetStatus.of(
+                        entry.getKey(),
+                        entry.getValue(),
+                        spentByCategory.getOrDefault(entry.getKey().toLowerCase(), BigDecimal.ZERO)))
+                .toList();
     }
 
     public Exporter getExporter(String format) {

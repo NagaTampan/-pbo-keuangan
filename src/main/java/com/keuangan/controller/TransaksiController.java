@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
@@ -107,6 +108,38 @@ public class TransaksiController {
         return "index";
     }
 
+    @PostMapping("/budget")
+    public String saveBudget(@RequestParam String category,
+                             @RequestParam BigDecimal limit,
+                             Model model) {
+        try {
+            facade.setBudget(category, limit);
+            List<BudgetAlertEvent> alerts = facade.getAlerts();
+            facade.clearAlerts();
+            populateModel(model, newForm());
+            model.addAttribute("success", "Budget kategori " + category + " berhasil disimpan.");
+            if (!alerts.isEmpty()) {
+                model.addAttribute("budgetAlerts", alerts);
+            }
+        } catch (IllegalArgumentException e) {
+            populateModel(model, newForm());
+            model.addAttribute("error", e.getMessage());
+        }
+        return "index";
+    }
+
+    @PostMapping("/budget/{category}/hapus")
+    public String deleteBudget(@PathVariable String category, Model model) {
+        if (facade.deleteBudget(category)) {
+            populateModel(model, newForm());
+            model.addAttribute("success", "Budget kategori " + category + " berhasil dihapus.");
+        } else {
+            populateModel(model, newForm());
+            model.addAttribute("error", "Budget kategori tidak ditemukan.");
+        }
+        return "index";
+    }
+
     private String messagesFrom(BindingResult bindingResult) {
         return bindingResult.getAllErrors().stream()
                 .map(error -> error.getDefaultMessage())
@@ -130,6 +163,7 @@ public class TransaksiController {
         model.addAttribute("activeStrategy", facade.getActiveStrategyName());
         model.addAttribute("activeStrategyName", facade.getActiveStrategyDisplayName());
         model.addAttribute("budgets", facade.getBudgets());
+        model.addAttribute("budgetStatuses", facade.getBudgetStatuses());
         model.addAttribute("budgetAlerts", facade.getAlerts());
         model.addAttribute("exportFormats", facade.getExportFormats());
     }
