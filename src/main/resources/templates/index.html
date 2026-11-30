@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aplikasi Pencatatan Keuangan</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 mb-1">Aplikasi Pencatatan Keuangan</h1>
+            <small class="text-muted">Pemasukan, pengeluaran, laporan, peringatan budget, dan ekspor data</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-primary">Design Pattern Demo</span>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${success}">Berhasil</span>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${error}">Error</span>
+    </div>
+
+    <div th:if="${budgetAlerts != null and !budgetAlerts.isEmpty()}" class="alert alert-warning">
+        <strong>Peringatan Budget!</strong>
+        <ul class="mb-0">
+            <li th:each="alert : ${budgetAlerts}" th:text="${alert.message}"></li>
+        </ul>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold">Tambah Transaksi</div>
+                <div class="card-body">
+                    <form th:action="@{/transaksi}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label" for="type">Tipe</label>
+                            <select id="type" name="type" class="form-select">
+                                <option value="income" th:selected="${form != null and form.type == 'income'}">Pemasukan</option>
+                                <option value="expense" th:selected="${form != null and form.type == 'expense'}">Pengeluaran</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="amount">Jumlah (Rp)</label>
+                            <input id="amount" name="amount" type="number" min="0.01" step="0.01" class="form-control"
+                                   placeholder="Contoh: 150000" th:value="${form != null ? form.amount : null}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="category">Kategori</label>
+                            <input id="category" name="category" type="text" class="form-control" list="daftarKategori"
+                                   placeholder="Contoh: makan" th:value="${form != null ? form.category : null}">
+                            <datalist id="daftarKategori">
+                                <option th:each="budget : ${budgets}" th:value="${budget.key}"></option>
+                            </datalist>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="note">Catatan (opsional)</label>
+                            <input id="note" name="note" type="text" class="form-control"
+                                   th:value="${form != null ? form.note : null}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="date">Tanggal</label>
+                            <input id="date" name="date" type="date" class="form-control"
+                                   th:value="${form != null ? form.date : null}">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Simpan Transaksi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card border-success h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">Total Masuk</div>
+                            <div class="h5 text-success mb-0"
+                                 th:text="'Rp ' + ${#numbers.formatDecimal(summary.totalIncome, 1, 2)}">Rp 0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-danger h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">Total Keluar</div>
+                            <div class="h5 text-danger mb-0"
+                                 th:text="'Rp ' + ${#numbers.formatDecimal(summary.totalExpense, 1, 2)}">Rp 0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-primary h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">Saldo</div>
+                            <div class="h5 text-primary mb-0"
+                                 th:text="'Rp ' + ${#numbers.formatDecimal(summary.balance, 1, 2)}">Rp 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold" th:text="'Laporan ' + ${activeStrategyName}">Laporan</span>
+                    <form method="get" th:action="@{/}" class="d-flex align-items-center gap-2">
+                        <label for="strategy" class="form-label small mb-0 text-muted">Mode:</label>
+                        <select id="strategy" name="strategy" class="form-select form-select-sm w-auto"
+                                onchange="this.form.submit()">
+                            <option th:each="option : ${strategies}"
+                                    th:value="${option.key}"
+                                    th:text="${option.value}"
+                                    th:selected="${option.key == activeStrategy}"></option>
+                        </select>
+                    </form>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th th:text="${activeStrategy == 'monthly'} ? 'Bulan' : 'Kategori'">Kategori</th>
+                            <th class="text-end">Masuk</th>
+                            <th class="text-end">Keluar</th>
+                            <th class="text-end">Net</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="entry : ${report}">
+                            <td th:text="${entry.key}">-</td>
+                            <td class="text-end text-success" th:text="'Rp ' + ${#numbers.formatDecimal(entry.value.income, 1, 2)}">0</td>
+                            <td class="text-end text-danger" th:text="'Rp ' + ${#numbers.formatDecimal(entry.value.expense, 1, 2)}">0</td>
+                            <td class="text-end fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(entry.value.net, 1, 2)}">0</td>
+                        </tr>
+                        <tr th:if="${report.isEmpty()}">
+                            <td colspan="4" class="text-center text-muted py-3">Belum ada data laporan.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Daftar Transaksi</span>
+            <div class="d-flex gap-2">
+                <a th:href="@{/export/csv}" class="btn btn-sm btn-outline-success">
+                    Unduh CSV
+                </a>
+                <a th:href="@{/export/json}" class="btn btn-sm btn-outline-primary">
+                    Unduh JSON
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Tipe</th>
+                    <th>Kategori</th>
+                    <th>Catatan</th>
+                    <th class="text-end">Jumlah</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="transaction : ${transactions}">
+                    <td th:text="${transaction.date}">-</td>
+                    <td>
+                        <span th:if="${transaction.income}" class="badge text-bg-success">Masuk</span>
+                        <span th:if="${transaction.expense}" class="badge text-bg-danger">Keluar</span>
+                    </td>
+                    <td th:text="${transaction.category}">-</td>
+                    <td th:text="${transaction.note != null and !transaction.note.isBlank() ? transaction.note : '-'}">-</td>
+                    <td class="text-end fw-semibold"
+                        th:classappend="${transaction.income ? 'text-success' : 'text-danger'}"
+                        th:text="${(transaction.income ? '+ Rp ' : '- Rp ') + #numbers.formatDecimal(transaction.amount, 1, 2)}">0</td>
+                    <td class="text-end">
+                        <form th:action="@{/transaksi/{id}/hapus(id=${transaction.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Hapus transaksi ini?')">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${transactions.isEmpty()}">
+                    <td colspan="6" class="text-center text-muted py-4">Belum ada transaksi. Tambahkan yang pertama!</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="text-muted small mt-4">
+        Budget: <span th:each="budget : ${budgets}" class="me-3"
+                      th:text="${budget.key + ': Rp ' + #numbers.formatDecimal(budget.value, 1, 0)}"></span>
+    </div>
+</div>
+</body>
+</html>
