@@ -6,9 +6,9 @@ Aplikasi web sederhana untuk mencatat pemasukan dan pengeluaran, dibuat dengan *
  
 | Nama | NIM | Kontribusi |
 |---|---|---|
-| Anggota A | - | Model, Storage (Factory, Builder) |
-| Anggota B | - | Logika bisnis (Strategy, Observer) |
-| Anggota C | - | Facade, Controller, Tampilan, Adapter |
+| Aaron | - | Model, Storage (Factory, Builder) |
+| Adit| - | Logika bisnis (Strategy, Observer) |
+| Erland | - | Facade, Controller, Tampilan, Adapter |
  
 ## Fitur
  
