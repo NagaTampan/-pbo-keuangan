@@ -1,1 +1,15 @@
-[]
+[ {
+  "id" : "9c6042cc-7754-476f-9a93-349629bcd10d",
+  "amount" : 2000000,
+  "category" : "gaji",
+  "note" : "gaji",
+  "date" : "2026-12-01",
+  "type" : "income"
+}, {
+  "id" : "eff07df2-fa40-4d52-a9cb-1ac09719a039",
+  "amount" : 600000,
+  "category" : "makan",
+  "note" : "makan",
+  "date" : "2026-12-02",
+  "type" : "expense"
+} ]

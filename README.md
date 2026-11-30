@@ -8,102 +8,145 @@ Aplikasi web sederhana untuk mencatat pemasukan dan pengeluaran, dibuat dengan *
 |---|---|---|
 | Anggota A | - | Model, Storage (Factory, Builder) |
 | Anggota B | - | Logika bisnis (Strategy, Observer) |
-| Anggota C | - | Facade, Controller, Tampilan |
+| Anggota C | - | Facade, Controller, Tampilan, Adapter |
  
 ## Fitur
  
-- Tambah transaksi (pemasukan / pengeluaran)
-- Lihat daftar transaksi dan hapus transaksi
-- Ringkasan saldo (total masuk, total keluar, saldo)
-- Laporan per kategori atau per bulan (strategi dapat diganti)
-- Peringatan otomatis jika pengeluaran suatu kategori melewati batas budget
-- Data disimpan di file lokal (`data/transaksi.json`), tetap ada setelah aplikasi di-restart
+- **Pencatatan Transaksi**: Tambah transaksi pemasukan (*income*) dan pengeluaran (*expense*).
+- **Manajemen Data**: Lihat daftar transaksi, tanggal, kategori, catatan, dan hapus transaksi.
+- **Ringkasan Saldo**: Perhitungan otomatis total masuk, total keluar, dan saldo kas secara *real-time*.
+- **Laporan Fleksibel (Strategy Pattern)**: Laporan agregat yang dapat diganti kapan saja tanpa memuat ulang logika backend:
+  - Laporan per kategori
+  - Laporan per bulan (*yyyy-MM*)
+- **Peringatan Anggaran (Observer Pattern)**: Peringatan otomatis muncul di antarmuka web saat total pengeluaran suatu kategori melampaui batas *budget* yang dikonfigurasi.
+- **Ekspor Data (Adapter Pattern)**: Ekspor seluruh transaksi ke file **CSV** atau **JSON** secara seragam langsung dari antarmuka web.
+- **Persistensi Data Lokal**: Data disimpan dalam format JSON di file lokal (`data/transaksi.json`), data tetap ada setelah aplikasi di-restart tanpa memerlukan database eksternal.
+
 ## Teknologi
  
-- Java 17 atau 21
-- Spring Boot 3 (Spring Web, Thymeleaf)
-- Maven
-- Jackson (bawaan Spring Boot) untuk baca/tulis JSON
-- Bootstrap (via CDN) untuk tampilan
+- Java 17 / 21 / 25
+- Spring Boot 3 (Spring Web, Thymeleaf, Validation)
+- Maven / Maven Wrapper (`mvnw`)
+- Jackson untuk serialisasi polimorfik JSON
+- Bootstrap 5 (via CDN) untuk tampilan responsif
+
 ## Design Pattern yang Diterapkan
  
-| No | Pattern | Kategori | Class | Fungsi di aplikasi |
+| No | Pattern | Kategori | Class / Interface | Fungsi di Aplikasi |
 |---|---|---|---|---|
-| 1 | Factory Method | Creational | `TransactionFactory` | Membuat objek `Income` atau `Expense` berdasarkan tipe transaksi |
-| 2 | Builder | Creational | `TransactionBuilder` | Menyusun objek `Transaction` dengan banyak field (tanggal, kategori, catatan, jumlah) |
-| 3 | Facade | Structural | `FinanceFacade` | Satu pintu masuk untuk controller: tambah transaksi, hitung saldo, buat laporan, cek budget |
-| 4 | Strategy | Behavioral | `ReportStrategy`, `CategoryReport`, `MonthlyReport` | Mengganti cara perhitungan laporan tanpa mengubah kode pemanggil |
-| 5 | Observer | Behavioral | `BudgetListener`, `BudgetAlertListener`, `BudgetService` | Memberi peringatan otomatis saat budget kategori terlampaui |
-| Bonus | Adapter | Structural | `Exporter`, `CsvExporterAdapter`, `JsonExporterAdapter` | Ekspor data ke CSV/JSON lewat interface seragam (jika waktu cukup) |
+| 1 | **Factory Method** | Creational | `TransactionFactory` | Membuat objek `Income` atau `Expense` secara polimorfik berdasarkan tipe transaksi |
+| 2 | **Builder** | Creational | `TransactionBuilder` | Menyusun objek `Transaction` dengan banyak field (`id`, `date`, `category`, `note`, `amount`) secara *fluent* dan tervalidasi |
+| 3 | **Facade** | Structural | `FinanceFacade` | Satu pintu masuk bagi controller untuk mengorkestrasi model, penyimpanan, strategi laporan, alert anggaran, dan ekspor |
+| 4 | **Strategy** | Behavioral | `ReportStrategy`, `ReportContext`, `CategoryReport`, `MonthlyReport` | Mengganti algoritma perhitungan laporan (*per kategori* vs *per bulan*) saat runtime tanpa memodifikasi kode pemanggil |
+| 5 | **Observer** | Behavioral | `BudgetListener`, `BudgetAlertListener`, `BudgetService` | Memantau pengeluaran dan memberikan peringatan otomatis kepada listener ketika batas anggaran terlampaui |
+| 6 | **Adapter** (Bonus) | Structural | `Exporter`, `CsvExporterAdapter`, `JsonExporterAdapter` | Mengadaptasi format data transaksi ke file CSV dan JSON dengan *interface* ekspor seragam |
  
+Dokumentasi visual UML lengkap (Class Diagram & Sequence Diagram) tersedia di [docs/uml/DIAGRAMS.md](docs/uml/DIAGRAMS.md).
+
 ## Struktur Project
  
 ```
 PBO/
 ├── pom.xml
+├── mvnw / mvnw.cmd
 ├── data/
 │   └── transaksi.json
-└── src/main/
-    ├── java/com/keuangan/
-    │   ├── KeuanganApplication.java
-    │   ├── controller/   TransaksiController
-    │   ├── facade/       FinanceFacade
-    │   ├── factory/      TransactionFactory
-    │   ├── model/        Transaction, Income, Expense, TransactionBuilder
-    │   ├── observer/     BudgetListener, BudgetAlertListener, BudgetService
-    │   ├── strategy/     ReportStrategy, CategoryReport, MonthlyReport
-    │   └── repository/   TransactionRepository
-    └── resources/
-        ├── templates/    index.html
-        └── application.properties
+├── docs/
+│   └── uml/
+│       └── DIAGRAMS.md
+└── src/
+    ├── main/
+    │   ├── java/com/keuangan/
+    │   │   ├── KeuanganApplication.java
+    │   │   ├── controller/   TransaksiController, TransaksiForm
+    │   │   ├── exporter/     Exporter, CsvExporterAdapter, JsonExporterAdapter
+    │   │   ├── facade/       FinanceFacade
+    │   │   ├── factory/      TransactionFactory
+    │   │   ├── model/        Transaction, Income, Expense, TransactionBuilder, BalanceSummary, BudgetAlertEvent
+    │   │   ├── observer/     BudgetListener, BudgetAlertListener, BudgetService, BudgetConfig
+    │   │   ├── strategy/     ReportStrategy, ReportContext, ReportEntry, CategoryReport, MonthlyReport
+    │   │   └── repository/   TransactionRepository, JsonFileTransactionRepository
+    │   └── resources/
+    │       ├── templates/    index.html
+    │       └── application.properties
+    └── test/
+        └── java/com/keuangan/
+            ├── controller/   TransaksiControllerTest
+            ├── exporter/     ExporterTest
+            ├── facade/       FinanceFacadeTest
+            ├── factory/      TransactionFactoryTest
+            ├── model/        TransactionBuilderTest
+            ├── observer/     BudgetServiceTest
+            ├── repository/   JsonFileTransactionRepositoryTest
+            └── strategy/     CategoryReportTest, MonthlyReportTest
 ```
  
 ## Alur Kerja Singkat
  
 ```
 Browser -> TransaksiController -> FinanceFacade
-                                      |-- TransactionFactory / Builder -> Transaction
+                                      |-- TransactionBuilder -> TransactionFactory -> Transaction (Income/Expense)
                                       |-- TransactionRepository -> data/transaksi.json
-                                      |-- BudgetService -> (Observer) BudgetListener
-                                      `-- ReportStrategy -> laporan
+                                      |-- BudgetService (Subject) -> BudgetListener (Observer)
+                                      |-- ReportContext -> ReportStrategy (CategoryReport / MonthlyReport)
+                                      `-- Exporter (Adapter) -> CsvExporterAdapter / JsonExporterAdapter
 ```
  
 ## Cara Menjalankan
- 
-1. Pastikan sudah terpasang **JDK 17 atau 21** dan **Maven**.
-2. Clone repository:
-```bash
-git clone <url-repository>
-cd keuangan
+
+### Persyaratan
+- Terpasang **JDK 17, 21, atau 25**.
+- Maven sudah disertakan via **Maven Wrapper** di dalam project (`mvnw.cmd` untuk Windows, `./mvnw` untuk Linux/macOS).
+
+### Menjalankan di Windows (PowerShell / Command Prompt)
+
+1. Buka terminal di folder project (`D:\XAMPP\htdocs\PBO`).
+2. Pastikan `JAVA_HOME` mengarah ke folder JDK Anda (contoh untuk JDK yang terpasang):
+   ```powershell
+   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
+   ```
+3. Jalankan aplikasi menggunakan Maven Wrapper:
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+4. Buka peramban (browser) di **http://localhost:8080**.
+
+### Menjalankan Unit Test
+Untuk memastikan seluruh unit test (28 pengujian) lulus:
+```powershell
+.\mvnw.cmd test
 ```
-3. Jalankan aplikasi:
-```bash
-mvn spring-boot:run
-```
-4. Buka browser di **http://localhost:8080**
+
 ## Pembagian Branch (Git)
  
 - `main` : versi stabil
-- `feature/model-storage` : Anggota A
-- `feature/business-logic` : Anggota B
-- `feature/facade-web` : Anggota C
-Gabungkan ke `main` melalui pull request setelah dites.
+- `feature/model-storage` : Anggota A (Model, Jackson polymorphism, Builder, Factory, Repository)
+- `feature/business-logic` : Anggota B (Strategy laporan, Observer budget alert, Ringkasan saldo)
+- `feature/facade-web` : Anggota C (Facade, Controller web, Tampilan Bootstrap, Adapter ekspor)
+
+### Menghubungkan ke GitHub (Opsional jika ingin di-push)
+Jika nanti ingin mengunggah ke repositori GitHub:
+```bash
+git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+git branch -M main
+git push -u origin main
+```
  
 ## Checklist Pengerjaan
  
-- [ ] Setup project dan struktur package
-- [ ] Model: `Transaction`, `Income`, `Expense`
-- [ ] `TransactionFactory` dan `TransactionBuilder`
-- [ ] `TransactionRepository` (baca/tulis JSON)
-- [ ] `ReportStrategy` dan dua implementasinya
-- [ ] Observer untuk alert budget
-- [ ] `FinanceFacade`
-- [ ] `TransaksiController` dan `index.html`
-- [ ] Validasi input dan pengujian semua fitur
-- [ ] (Bonus) Adapter ekspor CSV/JSON
-- [ ] Diagram UML per pattern untuk presentasi
+- [x] Setup project dan struktur package
+- [x] Model: `Transaction`, `Income`, `Expense` (dengan Jackson polymorphic serialization)
+- [x] `TransactionFactory` (Factory Method) dan `TransactionBuilder` (Builder)
+- [x] `TransactionRepository` dan `JsonFileTransactionRepository` (baca/tulis JSON lokal dengan atomic write)
+- [x] `ReportStrategy`, `ReportContext`, serta implementasi `CategoryReport` dan `MonthlyReport` (Strategy)
+- [x] `BudgetListener`, `BudgetAlertListener`, dan `BudgetService` (Observer)
+- [x] `FinanceFacade` (Facade sebagai antarmuka tunggal controller)
+- [x] `TransaksiController` dan `index.html` (Thymeleaf, form validasi, peringatan budget, dan tombol unduh)
+- [x] Validasi input dan pengujian komprehensif (28 unit test lulus tanpa error)
+- [x] (Bonus) Adapter ekspor CSV/JSON (`Exporter`, `CsvExporterAdapter`, `JsonExporterAdapter`)
+- [x] Diagram UML lengkap per pattern untuk presentasi ([docs/uml/DIAGRAMS.md](docs/uml/DIAGRAMS.md))
  
 ## Catatan
  
-- Data disimpan di file lokal, tanpa database dan tanpa API eksternal.
-- Setiap pattern diimplementasikan manual (interface dan class sendiri), bukan sekadar anotasi `@Service` atau `@Autowired`.
+- Data disimpan di file lokal (`data/transaksi.json`), tanpa ketergantungan database dan tanpa API eksternal.
+- Setiap pattern diimplementasikan manual (interface dan class sendiri), bukan sekadar anotasi bawaan Spring.
