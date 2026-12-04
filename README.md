@@ -37,7 +37,7 @@ Aplikasi web sederhana untuk mencatat pemasukan dan pengeluaran, dibuat dengan *
  
 | No | Pattern | Kategori | Class / Interface | Fungsi di Aplikasi |
 |---|---|---|---|---|
-| 1 | **Factory Method** | Creational | `TransactionFactory` | Membuat objek `Income` atau `Expense` secara polimorfik berdasarkan tipe transaksi |
+| 1 | **Factory Method** | Creational | `TransactionFactory` (Creator abstrak), `IncomeFactory`, `ExpenseFactory` (ConcreteCreator), `TransactionFactoryRegistry` | Subclass creator menentukan objek `Income` atau `Expense`; registry hanya memilih creator sesuai tipe dari form |
 | 2 | **Builder** | Creational | `TransactionBuilder` | Menyusun objek `Transaction` dengan banyak field (`id`, `date`, `category`, `note`, `amount`) secara *fluent* dan tervalidasi |
 | 3 | **Facade** | Structural | `FinanceFacade` | Satu pintu masuk bagi controller untuk mengorkestrasi model, penyimpanan, strategi laporan, kelola & alert anggaran, dan ekspor |
 | 4 | **Strategy** | Behavioral | `ReportStrategy`, `ReportContext`, `CategoryReport`, `MonthlyReport` | Mengganti algoritma perhitungan laporan (*per kategori* vs *per bulan*) saat runtime tanpa memodifikasi kode pemanggil |
@@ -65,7 +65,7 @@ PBO/
     │   │   ├── controller/   TransaksiController, TransaksiForm
     │   │   ├── exporter/     Exporter, CsvExporterAdapter, JsonExporterAdapter
     │   │   ├── facade/       FinanceFacade
-    │   │   ├── factory/      TransactionFactory
+    │   │   ├── factory/      TransactionFactory (abstrak), IncomeFactory, ExpenseFactory, TransactionFactoryRegistry
     │   │   ├── model/        Transaction, Income, Expense, TransactionBuilder, BalanceSummary, BudgetAlertEvent, BudgetStatus
     │   │   ├── observer/     BudgetListener, BudgetAlertListener, BudgetService, BudgetConfig
     │   │   ├── strategy/     ReportStrategy, ReportContext, ReportEntry, CategoryReport, MonthlyReport
@@ -78,7 +78,7 @@ PBO/
             ├── controller/   TransaksiControllerTest
             ├── exporter/     ExporterTest
             ├── facade/       FinanceFacadeTest
-            ├── factory/      TransactionFactoryTest
+            ├── factory/      TransactionFactoryTest, IncomeFactoryTest, ExpenseFactoryTest, TransactionFactoryRegistryTest
             ├── model/        TransactionBuilderTest
             ├── observer/     BudgetServiceTest
             ├── repository/   JsonFileTransactionRepositoryTest
@@ -89,7 +89,7 @@ PBO/
  
 ```
 Browser -> TransaksiController -> FinanceFacade
-                                      |-- TransactionBuilder -> TransactionFactory -> Transaction (Income/Expense)
+                                      |-- TransactionBuilder -> TransactionFactoryRegistry -> ConcreteFactory -> Transaction (Income/Expense)
                                       |-- TransactionRepository -> data/transaksi.json
                                       |-- BudgetService (Subject) -> BudgetListener (Observer)
                                       |-- ReportContext -> ReportStrategy (CategoryReport / MonthlyReport)
@@ -116,7 +116,7 @@ Browser -> TransaksiController -> FinanceFacade
 4. Buka peramban (browser) di **http://localhost:8080**.
 
 ### Menjalankan Unit Test
-Untuk memastikan seluruh unit test (33 pengujian) lulus:
+Untuk memastikan seluruh unit test (39 pengujian) lulus:
 ```powershell
 .\mvnw.cmd test
 ```
@@ -140,13 +140,13 @@ git push -u origin main
  
 - [x] Setup project dan struktur package
 - [x] Model: `Transaction`, `Income`, `Expense` (dengan Jackson polymorphic serialization)
-- [x] `TransactionFactory` (Factory Method) dan `TransactionBuilder` (Builder)
+- [x] `TransactionFactory` (Creator abstrak), `IncomeFactory` & `ExpenseFactory` (ConcreteCreator), `TransactionFactoryRegistry`, dan `TransactionBuilder` (Builder)
 - [x] `TransactionRepository` dan `JsonFileTransactionRepository` (baca/tulis JSON lokal dengan atomic write)
 - [x] `ReportStrategy`, `ReportContext`, serta implementasi `CategoryReport` dan `MonthlyReport` (Strategy)
 - [x] `BudgetListener`, `BudgetAlertListener`, dan `BudgetService` (Observer dengan kelola budget & alert otomatis)
 - [x] `FinanceFacade` (Facade sebagai antarmuka tunggal controller)
 - [x] `TransaksiController` dan `index.html` (Thymeleaf, form validasi, pemantauan & kelola budget, unduh CSV/JSON)
-- [x] Validasi input dan pengujian komprehensif (33 unit test lulus tanpa error)
+- [x] Validasi input dan pengujian komprehensif (39 unit test lulus tanpa error)
 - [x] (Bonus) Adapter ekspor CSV/JSON (`Exporter`, `CsvExporterAdapter`, `JsonExporterAdapter`)
 - [x] Diagram UML lengkap per pattern untuk presentasi ([docs/uml/DIAGRAMS.md](docs/uml/DIAGRAMS.md))
  

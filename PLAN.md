@@ -15,7 +15,7 @@ Aplikasi web pencatat pemasukan/pengeluaran:
 
 | Pattern | Kategori | Kelas |
 |---|---|---|
-| Factory Method | Creational | `TransactionFactory` |
+| Factory Method | Creational | `TransactionFactory`, `IncomeFactory`, `ExpenseFactory`, `TransactionFactoryRegistry` |
 | Builder | Creational | `TransactionBuilder` |
 | Facade | Structural | `FinanceFacade` |
 | Strategy | Behavioral | `ReportStrategy`, `CategoryReport`, `MonthlyReport`, `ReportContext` |
@@ -34,7 +34,7 @@ Aplikasi web pencatat pemasukan/pengeluaran:
 | JAVA_HOME | Dikonfigurasi di terminal | Set ke `$env:JAVA_HOME = "C:\Program Files\Java\jdk-25"` |
 | Git | 2.46.1 aktif | Branch `feature/model-storage`, `feature/business-logic`, `feature/facade-web`, dan `main` sudah tersinkronisasi |
 | Versi Spring Boot | 3.5.16 | Sesuai README (Spring Boot 3) |
-| Unit Tests | 28/28 Lulus | Controller, Exporter, Facade, Factory, Model, Observer, Repository, Strategy |
+| Unit Tests | 39/39 Lulus | Controller, Exporter, Facade, Factory, Model, Observer, Repository, Strategy |
 
 **Cara jalankan di Windows (PowerShell):**
 ```powershell
@@ -54,9 +54,9 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
 - `Transaction` (abstrak) dengan Jackson polymorphic serialization (`@JsonTypeInfo`, `@JsonSubTypes`).
 - `Income` dan `Expense` konkret.
 - `TransactionBuilder` (*fluent builder*).
-- `TransactionFactory` (*factory method*).
+- `TransactionFactory` (Creator abstrak), `IncomeFactory` & `ExpenseFactory` (ConcreteCreator), `TransactionFactoryRegistry` (*factory method* GoF).
 - `TransactionRepository` dan `JsonFileTransactionRepository` (baca/tulis atomik JSON).
-- Unit tests: `TransactionFactoryTest`, `TransactionBuilderTest`, `JsonFileTransactionRepositoryTest`.
+- Unit tests: `TransactionFactoryTest`, `IncomeFactoryTest`, `ExpenseFactoryTest`, `TransactionFactoryRegistryTest`, `TransactionBuilderTest`, `JsonFileTransactionRepositoryTest`.
 
 ---
 
@@ -77,7 +77,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
 
 ## 5. Fase 4 — Integrasi, Validasi & Pengujian (Selesai)
 - Validasi input form (`@Valid`, jumlah > 0, tipe valid, kategori tidak kosong).
-- 28 unit tests komprehensif (`mvn test`) hijau tanpa kegagalan.
+- 39 unit tests komprehensif (`mvn test`) hijau tanpa kegagalan.
 
 ---
 
@@ -97,7 +97,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
 - [x] Laporan bisa diganti category ↔ monthly tanpa mengubah controller.
 - [x] Alert budget muncul otomatis via Observer saat pengeluaran kategori > batas.
 - [x] Data tersimpan di `data/transaksi.json` dan tetap ada setelah restart.
-- [x] Validasi input + unit test (`mvn test`) lolos (28 tests).
+- [x] Validasi input + unit test (`mvn test`) lolos (39 tests).
 - [x] Diagram UML per pattern tersedia di `docs/uml/DIAGRAMS.md` dan README diperbarui.
 
 ---
@@ -106,7 +106,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"
 
 1. **Jackson polymorphism** wajib karena `Transaction` adalah tipe abstrak; dengan `@JsonTypeInfo`, `Income` dan `Expense` dapat dibedakan secara akurat saat restart.
 2. **Uang gunakan `BigDecimal`**, bukan `double`, untuk mencegah ketidakakuratan floating-point.
-3. **Factory + Builder berkolaborasi**: Factory memutuskan kelas konkret (`Income`/`Expense`), Builder menyusun atribut dan validasi.
+3. **Factory + Builder berkolaborasi**: Builder menyusun atribut dan validasi, lalu meminta `TransactionFactoryRegistry` memilih ConcreteCreator; `doCreate()` di subclass yang memutuskan kelas konkret (`Income`/`Expense`).
 4. **Facade sebagai satu-satunya pintu controller** agar controller tetap bersih dan decoupling terjaga.
 5. **Budget config** dibaca dari `application.properties` via `BudgetConfig`.
 6. **Pattern manual**: implementasi berupa interface dan class Java OOP murni.

@@ -1,6 +1,6 @@
 package com.keuangan.model;
 
-import com.keuangan.factory.TransactionFactory;
+import com.keuangan.factory.TransactionFactoryRegistry;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,11 +9,12 @@ import java.util.UUID;
 
 /**
  * Builder: menyusun objek Transaction yang memiliki banyak field. Nilai default
- * (id dan tanggal) diisi di sini; keputusan kelas konkret diserahkan ke factory.
+ * (id dan tanggal) diisi di sini; pemilihan ConcreteCreator diserahkan ke registry,
+ * dan keputusan kelas produk ada di factory method milik creator tersebut.
  */
 public class TransactionBuilder {
 
-    private final TransactionFactory factory;
+    private final TransactionFactoryRegistry registry;
 
     private String type;
     private String id;
@@ -22,12 +23,16 @@ public class TransactionBuilder {
     private String note;
     private LocalDate date;
 
-    public TransactionBuilder(TransactionFactory factory) {
-        this.factory = Objects.requireNonNull(factory, "factory wajib diisi");
+    public TransactionBuilder(TransactionFactoryRegistry registry) {
+        this.registry = Objects.requireNonNull(registry, "registry wajib diisi");
     }
 
     public static TransactionBuilder create() {
-        return new TransactionBuilder(new TransactionFactory());
+        return new TransactionBuilder(TransactionFactoryRegistry.defaultRegistry());
+    }
+
+    public static TransactionBuilder create(TransactionFactoryRegistry registry) {
+        return new TransactionBuilder(registry);
     }
 
     public TransactionBuilder type(String type) {
@@ -71,6 +76,7 @@ public class TransactionBuilder {
         LocalDate finalDate = (date == null) ? LocalDate.now() : date;
         String finalNote = (note == null) ? "" : note.trim();
 
-        return factory.createTransaction(type, finalId, amount, category.trim(), finalNote, finalDate);
+        return registry.resolve(type)
+                .createTransaction(finalId, amount, category.trim(), finalNote, finalDate);
     }
 }

@@ -15,9 +15,11 @@ graph TD
     
     subgraph Creational Patterns
         FF -->|Membuat Object| TB[TransactionBuilder]
-        TB -->|Instansiasi Konkret| TF[TransactionFactory]
-        TF -->|Membuat| INC[Income]
-        TF -->|Membuat| EXP[Expense]
+        TB -->|Pilih creator| TR[TransactionFactoryRegistry]
+        TR -->|ConcreteCreator| IF[IncomeFactory]
+        TR -->|ConcreteCreator| EF[ExpenseFactory]
+        IF -->|doCreate| INC[Income]
+        EF -->|doCreate| EXP[Expense]
     end
     
     subgraph Storage
@@ -49,7 +51,7 @@ graph TD
 ## 2. Factory Method Pattern (Creational)
 
 ### Fungsi
-Memisahkan proses pembuatan objek transaksi (`Income` dan `Expense`) dari pemanggilnya. Pemanggil cukup memberikan parameter `"income"` atau `"expense"`, dan `TransactionFactory` yang bertanggung jawab mengembalikan objek konkret yang sesuai.
+Memisahkan proses pembuatan objek transaksi (`Income` dan `Expense`) dari pemanggilnya. `TransactionFactory` adalah **Creator abstrak** dengan *template method* `createTransaction(...)`; subclass `IncomeFactory` dan `ExpenseFactory` meng-override `doCreate(...)` sehingga **subclass yang menentukan kelas produk**. `TransactionFactoryRegistry` hanya menerjemahkan string tipe dari form menjadi ConcreteCreator yang tepat — ia bukan bagian dari pola, melainkan *resolver*.
 
 ### Class Diagram
 ```mermaid
@@ -79,14 +81,33 @@ classDiagram
     }
 
     class TransactionFactory {
-        +create(String type, String id, BigDecimal amount, String category, String note, LocalDate date) Transaction
+        <<abstract>>
+        +createTransaction(String id, BigDecimal amount, String category, String note, LocalDate date) Transaction
+        #doCreate(String id, BigDecimal amount, String category, String note, LocalDate date) Transaction
+        +getType() String
+    }
+
+    class IncomeFactory {
+        +getType() "income"
+        #doCreate(...) Income
+    }
+
+    class ExpenseFactory {
+        +getType() "expense"
+        #doCreate(...) Expense
+    }
+
+    class TransactionFactoryRegistry {
+        +resolve(String type) TransactionFactory
     }
 
     Transaction <|-- Income
     Transaction <|-- Expense
-    TransactionFactory ..> Transaction : creates
-    TransactionFactory ..> Income : creates
-    TransactionFactory ..> Expense : creates
+    TransactionFactory <|-- IncomeFactory
+    TransactionFactory <|-- ExpenseFactory
+    TransactionFactoryRegistry ..> TransactionFactory : resolves
+    IncomeFactory ..> Income : creates
+    ExpenseFactory ..> Expense : creates
 ```
 
 ---
@@ -94,7 +115,7 @@ classDiagram
 ## 3. Builder Pattern (Creational)
 
 ### Fungsi
-Menyederhanakan pembuatan objek `Transaction` yang memiliki banyak atribut opsional maupun wajib (`id`, `type`, `amount`, `category`, `note`, `date`) dengan *fluent API*, sekaligus melakukan validasi data sebelum didelegasikan ke `TransactionFactory`.
+Menyederhanakan pembuatan objek `Transaction` yang memiliki banyak atribut opsional maupun wajib (`id`, `type`, `amount`, `category`, `note`, `date`) dengan *fluent API*, sekaligus melakukan validasi data sebelum memilih ConcreteCreator lewat `TransactionFactoryRegistry`.
 
 ### Class Diagram
 ```mermaid
@@ -116,15 +137,35 @@ classDiagram
         +build() Transaction
     }
 
+    class TransactionFactoryRegistry {
+        +resolve(String type)$ TransactionFactory
+    }
+
     class TransactionFactory {
-        +create(...) Transaction
+        <<abstract>>
+        +createTransaction(...) Transaction
+        #doCreate(...) Transaction
+        +getType() String
+    }
+
+    class IncomeFactory {
+        +getType() "income"
+        #doCreate(...) Income
+    }
+
+    class ExpenseFactory {
+        +getType() "expense"
+        #doCreate(...) Expense
     }
 
     class Transaction {
         <<abstract>>
     }
 
-    TransactionBuilder ..> TransactionFactory : delegates creation
+    TransactionFactory <|-- IncomeFactory
+    TransactionFactory <|-- ExpenseFactory
+    TransactionBuilder ..> TransactionFactoryRegistry : delegates selection
+    TransactionFactoryRegistry ..> TransactionFactory : resolves
     TransactionBuilder ..> Transaction : returns built instance
 ```
 
@@ -324,7 +365,8 @@ sequenceDiagram
     participant C as TransaksiController
     participant F as FinanceFacade
     participant B as TransactionBuilder
-    participant TFac as TransactionFactory
+    participant Reg as TransactionFactoryRegistry
+    participant TFac as ConcreteFactory
     participant R as TransactionRepository
     participant BS as BudgetService
     participant O as BudgetAlertListener
@@ -332,7 +374,9 @@ sequenceDiagram
     User->>C: POST /transaksi (form data)
     C->>F: addTransaction(type, amount, category, note, date)
     F->>B: TransactionBuilder.create()...build()
-    B->>TFac: create(type, ...)
+    B->>Reg: resolve(type)
+    Reg-->>B: IncomeFactory / ExpenseFactory
+    B->>TFac: createTransaction(...)
     TFac-->>B: instance Income / Expense
     B-->>F: Transaction instance
     F->>R: save(transaction)

@@ -13,11 +13,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TransactionFactoryTest {
 
-    private final TransactionFactory factory = new TransactionFactory();
+    private final TransactionFactoryRegistry registry =
+            TransactionFactoryRegistry.defaultRegistry();
 
     @Test
     void createsIncome() {
-        Transaction transaction = factory.createTransaction("income", "1",
+        Transaction transaction = registry.resolve("income").createTransaction("1",
                 new BigDecimal("100000"), "gaji", "bonus", LocalDate.of(2026, 12, 1));
 
         assertThat(transaction).isInstanceOf(Income.class);
@@ -27,7 +28,7 @@ class TransactionFactoryTest {
 
     @Test
     void createsExpense() {
-        Transaction transaction = factory.createTransaction("expense", "2",
+        Transaction transaction = registry.resolve("expense").createTransaction("2",
                 new BigDecimal("25000"), "makan", "siang", LocalDate.of(2026, 12, 1));
 
         assertThat(transaction).isInstanceOf(Expense.class);
@@ -37,14 +38,15 @@ class TransactionFactoryTest {
 
     @Test
     void acceptsUpperCaseType() {
-        assertThat(factory.createTransaction("INCOME")).isInstanceOf(Income.class);
+        assertThat(registry.resolve("INCOME").createTransaction(null, null, null, null, null))
+                .isInstanceOf(Income.class);
     }
 
     @Test
     void rejectsUnknownOrBlankType() {
-        assertThatThrownBy(() -> factory.createTransaction("transfer"))
+        assertThatThrownBy(() -> registry.resolve("transfer"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> factory.createTransaction("  "))
+        assertThatThrownBy(() -> registry.resolve("  "))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }
